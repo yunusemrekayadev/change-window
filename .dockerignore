@@ -1,0 +1,9 @@
+.git
+.github
+.env*
+node_modules
+test-results
+playwright-report
+TestResults
+docs
+compose.override.yml

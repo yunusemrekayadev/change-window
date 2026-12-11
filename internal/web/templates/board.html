@@ -1,0 +1,52 @@
+{{define "board"}}
+<header class="page-heading heading-actions">
+  <div>{{if eq .Screen "board"}}<h1>{{t .Lang "heading"}}</h1><p>{{t .Lang "intro"}}</p>{{else}}<h1>{{t .Lang "scheduled_changes"}}</h1><p>{{t .Lang "schedule_intro"}}</p>{{end}}</div>
+  {{if eq .User.Role "requester"}}<a class="button primary" href="{{path .Lang "/changes/new"}}">{{template "plus-icon"}}{{t .Lang "new"}}</a>{{end}}
+</header>
+{{if eq .Screen "board"}}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-content"><h2 id="hero-title">{{t .Lang "hero"}}</h2><p>{{t .Lang "hero_body"}}</p>
+    <a href="{{path .Lang "/schedule"}}" class="button hero-button">{{t .Lang "browse"}}{{template "arrow-icon"}}</a></div>
+  <div class="hero-image"><img src="/static/operations.webp" width="1440" height="810" alt="" fetchpriority="high"></div>
+</section>
+<div class="metrics">
+  <article class="card metric"><span class="metric-icon green">{{template "check-icon"}}</span><div><h2>{{t .Lang "approved_windows"}}</h2><strong>{{.Metrics.Approved}}</strong></div></article>
+  <article class="card metric"><span class="metric-icon purple">{{template "clock-icon"}}</span><div><h2>{{t .Lang "pending_requests"}}</h2><strong>{{.Metrics.Pending}}</strong></div></article>
+  <article class="card metric"><span class="metric-icon amber">{{template "alert-icon"}}</span><div><h2>{{t .Lang "conflict_requests"}}</h2><strong>{{.Metrics.Conflicts}}</strong></div></article>
+  <article class="card metric"><span class="metric-icon blue">{{template "grid-icon"}}</span><div><h2>{{t .Lang "tracked_services"}}</h2><strong>{{.Metrics.Services}}</strong></div></article>
+</div>
+{{end}}
+<section class="card panel schedule-panel" aria-label="{{t .Lang "scheduled_changes"}}">
+  {{if eq .Screen "board"}}<h2>{{t .Lang "scheduled_changes"}}</h2>{{end}}
+  <form class="filters" action="{{.FilterURL}}" method="get" {{if eq .Screen "schedule"}}hx-get="{{.FilterURL}}" hx-target="#schedule-results" hx-swap="outerHTML" hx-push-url="true"{{end}}>
+    <label>{{t .Lang "search"}}<input type="search" name="q" value="{{.Filters.Query}}" maxlength="80" placeholder="{{t .Lang "search_hint"}}"></label>
+    <label>{{t .Lang "service"}}<select name="service"><option value="0">{{t .Lang "all_services"}}</option>
+      {{range .Services}}<option value="{{.ID}}" {{if eq .ID $.Filters.Service}}selected{{end}}>{{.Label $.Lang}}</option>{{end}}</select></label>
+    <label>{{t .Lang "state"}}<select name="state"><option value="">{{t .Lang "all_states"}}</option>
+      {{range .States}}<option value="{{.}}" {{if eq . $.Filters.State}}selected{{end}}>{{t $.Lang .}}</option>{{end}}</select></label>
+    <label>{{t .Lang "zone"}}<select name="zone">{{range .Zones}}<option value="{{.}}" {{if eq . $.Zone}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+    <button type="submit" class="button secondary">{{t .Lang "apply"}}</button>
+    {{if eq .Screen "schedule"}}<a class="text-link" href="{{.FilterURL}}">{{t .Lang "clear"}}</a>{{end}}
+  </form>
+  {{template "results" .}}
+</section>
+{{end}}
+{{define "partial"}}{{template "results" .}}{{template "language-links" .}}{{end}}
+{{define "results"}}
+<div id="schedule-results" aria-live="polite">
+  {{if .Rows}}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="{{t .Lang "scheduled_changes"}}">
+    <table aria-label="{{t .Lang "scheduled_changes"}}">
+      <thead><tr><th scope="col">{{t .Lang "change"}}</th><th scope="col">{{t .Lang "service"}}</th><th scope="col">{{t .Lang "window"}}</th><th scope="col">{{t .Lang "state"}}</th></tr></thead>
+      <tbody>{{range .Rows}}<tr>
+        <td><a class="record-link" href="{{path $.Lang "/changes/"}}{{.ID}}">{{.Label $.Lang}}</a><small>{{.Ref}} · {{t $.Lang .Impact}}</small></td>
+        <td>{{.Service.Label $.Lang}}</td>
+        <td><time datetime="{{.Start.Format "2006-01-02T15:04:05Z07:00"}}">{{window .Start .End $.Zone $.Lang}}</time></td>
+        <td><span class="tag {{.State}}"><span aria-hidden="true"></span>{{t $.Lang .State}}</span>
+          {{if and (eq .State "pending") (gt .Conflicts 0)}}<small class="conflict">{{t $.Lang "overlap"}}</small>{{end}}</td>
+      </tr>{{end}}</tbody>
+    </table>
+  </div>
+  {{else}}<p class="empty">{{t .Lang "empty"}}</p>{{end}}
+</div>
+{{end}}

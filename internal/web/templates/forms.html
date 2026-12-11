@@ -1,0 +1,83 @@
+{{define "login"}}
+<div class="login-layout">
+  <section class="login-copy"><h1>{{t .Lang "login_title"}}</h1><p>{{t .Lang "login_intro"}}</p><img src="/static/operations.webp" width="1440" height="810" alt=""></section>
+  <section class="card panel" aria-labelledby="signin-heading">
+    <h2 id="signin-heading">{{t .Lang "sign_in"}}</h2>
+    {{template "messages" .}}
+    <form class="form" method="post" action="{{path .Lang "/login"}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>{{t .Lang "username"}}<input name="username" autocomplete="username" maxlength="40" required></label>
+      <label>{{t .Lang "password"}}<input type="password" name="password" autocomplete="current-password" maxlength="72" required></label>
+      <button type="submit" class="button primary">{{t .Lang "sign_in"}}{{template "arrow-icon"}}</button>
+    </form>
+    {{if .Demo}}<p class="muted login-note">{{t .Lang "demo_help"}}</p>{{end}}
+  </section>
+</div>
+{{end}}
+
+{{define "new"}}
+<a class="back" href="{{path .Lang "/schedule"}}">{{template "back-icon"}}{{t .Lang "back"}}</a>
+<header class="page-heading"><h1>{{t .Lang "new"}}</h1><p>{{t .Lang "new_intro"}}</p></header>
+<form method="post" action="{{path .Lang "/changes/new"}}" class="card panel form entry-form">
+  {{template "messages" .}}
+  <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="key" value="{{.Form.Get "key"}}">
+  <div class="field-grid">
+    <label>{{t .Lang "title"}}<input name="title" value="{{.Form.Get "title"}}" minlength="3" maxlength="120" required></label>
+    <label>{{t .Lang "service"}}<select name="service" required>
+      {{range .Services}}<option value="{{.ID}}" {{if eq (label .ID) ($.Form.Get "service")}}selected{{end}}>{{.Label $.Lang}}</option>{{end}}</select></label>
+    <label>{{t .Lang "impact"}}<select name="impact">
+      {{range .Impacts}}<option value="{{.}}" {{if eq . ($.Form.Get "impact")}}selected{{end}}>{{t $.Lang .}}</option>{{end}}</select></label>
+    <label>{{t .Lang "zone"}}<select name="zone" aria-describedby="zone-help">
+      {{range .Zones}}<option value="{{.}}" {{if eq . ($.Form.Get "zone")}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+    <label>{{t .Lang "start"}}<input type="datetime-local" name="start" value="{{.Form.Get "start"}}" required></label>
+    <label>{{t .Lang "end"}}<input type="datetime-local" name="end" value="{{.Form.Get "end"}}" required></label>
+    <p id="zone-help" class="muted full">{{t .Lang "zone_help"}}</p>
+    <label class="full">{{t .Lang "reason"}}<textarea name="reason" rows="3" minlength="8" maxlength="1200" required>{{.Form.Get "reason"}}</textarea></label>
+    <label class="full">{{t .Lang "rollback"}}<textarea name="rollback" rows="3" minlength="8" maxlength="1200" required>{{.Form.Get "rollback"}}</textarea></label>
+  </div>
+  <button type="submit" class="button primary">{{t .Lang "submit"}}{{template "arrow-icon"}}</button>
+</form>
+{{end}}
+
+{{define "detail"}}
+<a class="back" href="{{path .Lang "/schedule"}}">{{template "back-icon"}}{{t .Lang "back"}}</a>
+<header class="page-heading heading-actions">
+  <div><span class="reference">{{.Change.Ref}} · {{.Change.Service.Label .Lang}}</span><h1>{{.Change.Label .Lang}}</h1><p>{{window .Change.Start .Change.End .Zone .Lang}} · {{.Zone}}</p></div>
+  <span class="tag {{.Change.State}}"><span aria-hidden="true"></span>{{t .Lang .Change.State}}</span>
+</header>
+{{template "messages" .}}
+{{if and (eq .Change.State "pending") (gt .Change.Conflicts 0)}}<p class="message warning">{{template "alert-icon"}}{{t .Lang "conflict_detail"}}</p>{{end}}
+<div class="detail-grid">
+  <div class="stack">
+    <section class="card panel" aria-labelledby="details-heading">
+      <h2 id="details-heading">{{t .Lang "details"}}</h2>
+      <dl class="details">
+        <div><dt>{{t .Lang "impact"}}</dt><dd>{{t .Lang .Change.Impact}}</dd></div>
+        <div><dt>{{t .Lang "by"}}</dt><dd>{{t .Lang .Change.Requester}}</dd></div>
+        <div class="full"><dt>{{t .Lang "reason"}}</dt><dd>{{.Change.Reason}}</dd></div>
+        <div class="full"><dt>{{t .Lang "rollback"}}</dt><dd>{{.Change.Rollback}}</dd></div>
+      </dl>
+    </section>
+    <section class="card panel" aria-labelledby="history-heading">
+      <h2 id="history-heading">{{t .Lang "history"}}</h2>
+      {{if .Events}}<ol class="history">{{range .Events}}<li><div><strong>{{t $.Lang .Action}}</strong>
+        <small>{{t $.Lang .Actor}} · {{date .At $.Zone $.Lang}}</small>{{if .Note}}<p>{{.Note}}</p>{{end}}</div></li>{{end}}</ol>
+      {{else}}<p class="empty">{{t .Lang "no_history"}}</p>{{end}}
+    </section>
+  </div>
+  {{if or .CanReview .CanCancel}}
+    <section class="card panel" aria-labelledby="decision-heading">
+      <h2 id="decision-heading">{{t .Lang "review"}}</h2>
+      <form class="form" method="post" action="{{path .Lang "/changes/"}}{{.Change.ID}}">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>{{t .Lang "note"}}<textarea name="note" rows="4" minlength="8" maxlength="700" required>{{.Form.Get "note"}}</textarea></label>
+        <div class="actions">
+          {{if .CanReview}}<button name="action" value="approved" class="button primary">{{t .Lang "approve"}}</button>
+          <button name="action" value="declined" class="button secondary">{{t .Lang "decline"}}</button>{{end}}
+          {{if .CanCancel}}<button name="action" value="cancelled" class="button secondary">{{t .Lang "cancel"}}</button>{{end}}
+        </div>
+      </form>
+    </section>
+  {{end}}
+</div>
+{{end}}

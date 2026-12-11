@@ -1,0 +1,8 @@
+/.env
+/.env.*
+!/.env.example
+/node_modules/
+/test-results/
+/playwright-report/
+/TestResults/
+/change-window

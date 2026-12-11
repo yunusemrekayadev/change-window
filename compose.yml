@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: changes
+      POSTGRES_USER: windows
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - windows_db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -q -d changes -U windows"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    image: change-window:local
+    build: .
+    environment: &runtime
+      PGHOST: db
+      PGDATABASE: changes
+      PGUSER: windows
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGSSLMODE: disable
+      CW_REQUESTER_PASSWORD: ${REQUESTER_PASSWORD:?Set REQUESTER_PASSWORD}
+      CW_APPROVER_PASSWORD: ${APPROVER_PASSWORD:?Set APPROVER_PASSWORD}
+      CW_ORIGIN: ${CW_ORIGIN:-http://127.0.0.1:4203}
+      CW_DEMO: ${CW_DEMO:-false}
+      CW_SECURE_COOKIES: ${CW_SECURE_COOKIES:-false}
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["127.0.0.1:4203:8080"]
+    healthcheck:
+      test: [CMD, /usr/local/bin/change-window, probe]
+      interval: 5s
+      timeout: 4s
+      retries: 16
+  verify:
+    profiles: [verify]
+    image: change-window-verification:local
+    build:
+      context: .
+      target: verify
+    environment:
+      <<: *runtime
+      CW_TEST_DB: "1"
+      CGO_ENABLED: "0"
+    command: [sh, -ec, "go vet ./... && go test ./... -coverprofile=/results/coverage.out && go tool cover -func=/results/coverage.out"]
+    volumes:
+      - ./TestResults:/results
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  windows_db:
